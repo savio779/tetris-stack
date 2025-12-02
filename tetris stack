@@ -1,0 +1,251 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX 20
+
+// ========================================
+//          STRUCTS DE PEÇA E SISTEMA
+// ========================================
+
+typedef struct {
+    char nome[30];
+    int id;
+} Peca;
+
+// Fila = peças futuras
+typedef struct {
+    Peca fila[MAX];
+    int inicio, fim, qtd;
+} Fila;
+
+// Pilha = peças reservadas
+typedef struct {
+    Peca pilha[MAX];
+    int topo;
+} Pilha;
+
+
+// ========================================
+//          FUNÇÕES DE FILA
+// ========================================
+
+void inicializaFila(Fila *f) {
+    f->inicio = 0;
+    f->fim = 0;
+    f->qtd = 0;
+}
+
+int filaVazia(Fila *f) {
+    return f->qtd == 0;
+}
+
+int filaCheia(Fila *f) {
+    return f->qtd == MAX;
+}
+
+void enfileirar(Fila *f, Peca p) {
+    if (filaCheia(f)) {
+        printf("Fila cheia! Não é possível adicionar a peça.\n");
+        return;
+    }
+
+    f->fila[f->fim] = p;
+    f->fim = (f->fim + 1) % MAX;
+    f->qtd++;
+}
+
+Peca desenfileirar(Fila *f) {
+    Peca vazia = {"Nenhuma", -1};
+
+    if (filaVazia(f)) {
+        printf("Fila vazia! Nenhuma peça para jogar.\n");
+        return vazia;
+    }
+
+    Peca p = f->fila[f->inicio];
+    f->inicio = (f->inicio + 1) % MAX;
+    f->qtd--;
+
+    return p;
+}
+
+
+// ========================================
+//           FUNÇÕES DE PILHA
+// ========================================
+
+void inicializaPilha(Pilha *p) {
+    p->topo = -1;
+}
+
+int pilhaVazia(Pilha *p) {
+    return p->topo == -1;
+}
+
+int pilhaCheia(Pilha *p) {
+    return p->topo == MAX - 1;
+}
+
+void empilhar(Pilha *p, Peca x) {
+    if (pilhaCheia(p)) {
+        printf("Pilha cheia! Não é possível reservar mais peças.\n");
+        return;
+    }
+    p->pilha[++p->topo] = x;
+}
+
+Peca desempilhar(Pilha *p) {
+    Peca vazia = {"Nenhuma", -1};
+
+    if (pilhaVazia(p)) {
+        printf("Pilha vazia! Nenhuma peça reservada para recuperar.\n");
+        return vazia;
+    }
+
+    return p->pilha[p->topo--];
+}
+
+
+// ========================================
+//          OPERAÇÕES DO JOGADOR
+// ========================================
+
+void jogarPeca(Fila *fila) {
+    Peca p = desenfileirar(fila);
+
+    if (p.id != -1) {
+        printf("\nVocê jogou a peça: %s (ID %d)\n", p.nome, p.id);
+    }
+}
+
+void reservarPeca(Fila *fila, Pilha *pilha) {
+    Peca p = desenfileirar(fila);
+
+    if (p.id != -1) {
+        empilhar(pilha, p);
+        printf("\nPeça %s reservada! (ID %d)\n", p.nome, p.id);
+    }
+}
+
+void recuperarReservada(Pilha *pilha) {
+    Peca p = desempilhar(pilha);
+
+    if (p.id != -1) {
+        printf("\nVocê recuperou e jogou a peça reservada: %s (ID %d)\n", p.nome, p.id);
+    }
+}
+
+
+// ========================================
+//                 MENU
+// ========================================
+
+void menu() {
+    printf("\n====== SISTEMA DE PEÇAS ======\n");
+    printf("1 - Jogar peça da fila\n");
+    printf("2 - Reservar próxima peça\n");
+    printf("3 - Recuperar peça reservada\n");
+    printf("4 - Listar fila de peças futuras\n");
+    printf("5 - Listar pilha de peças reservadas\n");
+    printf("0 - Sair\n");
+    printf("Escolha: ");
+}
+
+
+// ========================================
+//           LISTAR E AJUDAR
+// ========================================
+
+void listarFila(Fila *f) {
+    printf("\n--- Fila de Peças Futuras ---\n");
+
+    if (filaVazia(f)) {
+        printf("Vazia!\n");
+        return;
+    }
+
+    int i = f->inicio;
+    for (int c = 0; c < f->qtd; c++) {
+        printf("%d - %s (ID %d)\n", c + 1, f->fila[i].nome, f->fila[i].id);
+        i = (i + 1) % MAX;
+    }
+}
+
+void listarPilha(Pilha *p) {
+    printf("\n--- Pilha de Peças Reservadas ---\n");
+
+    if (pilhaVazia(p)) {
+        printf("Vazia!\n");
+        return;
+    }
+
+    for (int i = p->topo; i >= 0; i--) {
+        printf("%d - %s (ID %d)\n", i, p->pilha[i].nome, p->pilha[i].id);
+    }
+}
+
+
+// ========================================
+//                  MAIN
+// ========================================
+
+int main() {
+    Fila fila;
+    Pilha pilha;
+
+    inicializaFila(&fila);
+    inicializaPilha(&pilha);
+
+    // Peças iniciais do jogo
+    Peca p1 = {"Espada", 100};
+    Peca p2 = {"Escudo", 101};
+    Peca p3 = {"Arco", 102};
+    Peca p4 = {"Martelo", 103};
+    Peca p5 = {"Poção", 104};
+
+    enfileirar(&fila, p1);
+    enfileirar(&fila, p2);
+    enfileirar(&fila, p3);
+    enfileirar(&fila, p4);
+    enfileirar(&fila, p5);
+
+    int opcao;
+
+    do {
+        menu();
+        scanf("%d", &opcao);
+
+        switch (opcao) {
+            case 1:
+                jogarPeca(&fila);
+                break;
+
+            case 2:
+                reservarPeca(&fila, &pilha);
+                break;
+
+            case 3:
+                recuperarReservada(&pilha);
+                break;
+
+            case 4:
+                listarFila(&fila);
+                break;
+
+            case 5:
+                listarPilha(&pilha);
+                break;
+
+            case 0:
+                printf("Encerrando o sistema...\n");
+                break;
+
+            default:
+                printf("Opção inválida!\n");
+        }
+
+    } while (opcao != 0);
+
+    return 0;
+}
